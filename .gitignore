@@ -1,0 +1,13 @@
+/time_planner_data.json
+/time_planner_data.tmp
+/time_planner_data.local.*
+__pycache__/
+*.py[cod]
+.DS_Store
+
+/build/
+/*-before-repair.zip
+
+# Local macOS launchers with machine-specific paths
+/ScheduleLauncher.applescript
+/Schedule.app/

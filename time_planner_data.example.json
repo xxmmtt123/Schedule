@@ -1,0 +1,90 @@
+{
+  "days": {},
+  "budgets": {},
+  "extra_goals": {
+    "Demo Study": "",
+    "Demo Workout": ""
+  },
+  "weekly_goals": {
+    "Demo Study": {
+      "unit": "time",
+      "target": 45,
+      "color": "#3476b5"
+    },
+    "Demo Workout": {
+      "unit": "count",
+      "target": 1,
+      "color": "#25816e"
+    }
+  },
+  "week_template": {
+    "0": {
+      "start": 480,
+      "end": 1380,
+      "activities": [
+        {
+          "id": "demo-study",
+          "name": "Demo Study",
+          "category": "study",
+          "duration": 45,
+          "transition": "",
+          "fixed": null,
+          "actual": null,
+          "period": "Evening"
+        }
+      ]
+    },
+    "5": {
+      "start": 480,
+      "end": 1380,
+      "activities": [
+        {
+          "id": "demo-workout",
+          "name": "Demo Workout",
+          "category": "basketball",
+          "duration": 60,
+          "transition": "",
+          "fixed": null,
+          "actual": null,
+          "period": "Morning"
+        }
+      ]
+    }
+  },
+  "template_versions": {
+    "2000-01-03": {
+      "0": {
+        "start": 480,
+        "end": 1380,
+        "activities": [
+          {
+            "id": "demo-study",
+            "name": "Demo Study",
+            "category": "study",
+            "duration": 45,
+            "transition": "",
+            "fixed": null,
+            "actual": null,
+            "period": "Evening"
+          }
+        ]
+      },
+      "5": {
+        "start": 480,
+        "end": 1380,
+        "activities": [
+          {
+            "id": "demo-workout",
+            "name": "Demo Workout",
+            "category": "basketball",
+            "duration": 60,
+            "transition": "",
+            "fixed": null,
+            "actual": null,
+            "period": "Morning"
+          }
+        ]
+      }
+    }
+  }
+}
