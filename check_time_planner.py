@@ -25,7 +25,7 @@ class Connection:
 with TemporaryDirectory() as temp:
     planner.DATA = Path(temp) / "data.json"
     assert planner.duration_text(59) == "59 min"
-    assert planner.duration_text(60) == "60 min"
+    assert planner.duration_text(60) == "1 h"
     assert planner.duration_text(61) == "1 h 1 min"
     assert planner.duration_text(120) == "2 h"
     initial = planner.load()

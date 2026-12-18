@@ -110,7 +110,7 @@ def clock(minutes):
 
 
 def duration_text(minutes):
-    if minutes <= 60:
+    if minutes < 60:
         return f"{minutes} min"
     hours, remainder = divmod(minutes, 60)
     if remainder:
@@ -2462,7 +2462,7 @@ function mountAnalyticsChart(canvas) {
     const constantPlan = line => line.key === "planned" && constantPlans.has(line.metric);
     function pointLabel(value, unit) {
         if (unit === "count" || value === 0) return String(value);
-        if (value <= 60) return value + "m";
+        if (value < 60) return value + "m";
         const hours = Math.floor(value / 60);
         const minutes = value % 60;
         return hours + "h" + (minutes ? " " + minutes + "m" : "");
