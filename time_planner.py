@@ -1436,17 +1436,17 @@ def time_budget_panel(monday, day):
                 start=anchor, commitment=True,
             )
             add_slot = (
-                '<button type="button" class="budget-add-slot" data-add-meal '
+                '<button type="button" class="budget-add-slot" data-add-slot '
                 'aria-label="Add time slot" title="Add time slot">+</button>'
-                if i == 0 else ""
+                if i in (0, 2) else ""
             )
             extras.append(
                 f'<div class="budget-commitment-timeline" data-budget-color="{i + 2}" data-commitment-timeline="{i}">'
                 f'<div class="budget-commitment-heading"><strong>{name}</strong>'
                 f'<output data-commitment-duration></output>{add_slot}</div>{timeline}</div>'
             )
-            if i == 0:
-                extras.append('<div data-meal-slots></div>')
+            if add_slot:
+                extras.append(f'<div data-slot-group="{i}"></div>')
         return (
             '<strong>Work &amp; lunch <output data-work-value></output></strong>'
             + budget_work_timeline(key, label, default_end[profile] / 60)
@@ -1455,6 +1455,10 @@ def time_budget_panel(monday, day):
             + "".join(extras)
         )
 
+    day_buttons = "".join(
+        f'<button type="button" aria-controls="budget-row-{i}" aria-label="Jump to {name}">{name[:3]}</button>'
+        for i, name in enumerate(WEEKDAYS)
+    )
     days = []
     for index, weekday in enumerate(WEEKDAYS):
         date_label = (monday + timedelta(days=index)).strftime("%b %-d")
@@ -1465,7 +1469,7 @@ def time_budget_panel(monday, day):
             for i, name in enumerate(profiles)
         )
         days.append(
-            f'<li><div><label for="budget-start-{index}">{weekday} <small>{date_label}</small></label>'
+            f'<li id="budget-row-{index}" tabindex="-1"><div><label for="budget-start-{index}">{weekday} <small>{date_label}</small></label>'
             f'<div class="budget-routine" id="budget-day-{index}" data-profile role="radiogroup" aria-label="{weekday} routine">{options}</div>'
             f'<input type="checkbox" id="budget-default-{index}" data-use-default checked hidden></div>'
             f'<div class="budget-day-work"><div class="budget-shared-slider" role="group" aria-label="{weekday} time controls">'
@@ -1477,7 +1481,7 @@ def time_budget_panel(monday, day):
 
     breakdown = ('<div class="budget-breakdown" role="img"></div>'
                  '<small class="budget-overbooked" hidden></small>')
-    slot_timeline = budget_work_timeline("meal-slot-placeholder", "Additional meals or commute", 12,
+    slot_timeline = budget_work_timeline("extra-slot-placeholder", "Additional meals or commute", 12,
                                          start=12, commitment=True)
     default_rows = "".join(
         f'<details class="budget-template" data-budget-template="{index}"><summary>{profiles[index]}'
@@ -1492,10 +1496,10 @@ def time_budget_panel(monday, day):
 {week_navigation(day, "#time-budget")}</div>
 <details class="budget-card budget-defaults">
 <summary>Defaults</summary>
-<template id="budget-meal-slot-template">
-<div class="budget-commitment-timeline budget-meal-slot" data-budget-color="2">
-<div class="budget-meal-heading"><strong>Additional meals or commute</strong>
-<output data-meal-duration></output><button type="button" class="secondary budget-meal-button" data-remove-meal>Remove</button></div>
+<template id="budget-extra-slot-template">
+<div class="budget-commitment-timeline budget-extra-slot" data-budget-color="2">
+<div class="budget-slot-heading"><strong>Additional meals or commute</strong>
+<output data-slot-duration></output><button type="button" class="secondary budget-slot-button" data-remove-slot>Remove</button></div>
 {slot_timeline}</div>
 </template>
 {default_rows}
@@ -1512,6 +1516,7 @@ def time_budget_panel(monday, day):
 </section>
 <div class="budget-card">
 <h2>Daily available time</h2>
+<nav class="budget-day-nav" aria-label="Jump to day">{day_buttons}</nav>
 <p>Drag the two handles on each colored timeline to set its start and end times. Striped sections show overlapping activities.</p>
 <ul class="budget-legend" aria-label="Time breakdown legend">{legend}</ul>
 <ul class="budget-days">{"".join(days)}</ul>
@@ -2041,6 +2046,12 @@ small, label {{ display: block; color: var(--muted); font-size: 13px; }}
 .planner-tabs a[aria-current] {{ color: var(--ink); border-bottom: 3px solid var(--blue); }}
 .budget-card {{ background: white; border: 1px solid var(--border); border-radius: 12px;
     margin: 0 0 18px; padding: clamp(14px, 3vw, 24px); }}
+.budget-day-nav {{ position: sticky; top: 0; z-index: 10; background: white; padding: 8px 0;
+    display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(3px, 1vw, 8px); }}
+.budget-day-nav button {{ padding: 8px 0; font-size: clamp(11px, 3vw, 14px);
+    color: var(--blue); background: var(--surface); border-color: var(--border); }}
+.budget-day-nav button:hover, .budget-day-nav button[aria-current] {{ background: var(--blue); color: white; }}
+.budget-days > li {{ scroll-margin-top: 64px; }}
 .budget-days {{ list-style: none; margin: 0; padding: 0; }}
 .budget-days li {{ display: grid; grid-template-columns: minmax(96px, 8.5rem) minmax(0, 1fr) minmax(60px, auto);
     align-items: center; gap: clamp(7px, 2vw, 16px); margin: 12px 0; }}
@@ -2085,16 +2096,16 @@ small, label {{ display: block; color: var(--muted); font-size: 13px; }}
 .budget-day-work label {{ font-size: 13px; }}
 .budget-day-work output {{ color: var(--blue); margin-left: 4px; }}
 .budget-shared-slider {{ display: grid; gap: 5px; }}
-.budget-meal-button {{ justify-self: start; font-size: 13px; padding: 4px 8px; }}
-.budget-commitment-heading, .budget-meal-heading {{ display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }}
-.budget-meal-heading button, .budget-commitment-heading .budget-add-slot {{ margin-left: auto; }}
-.budget-meal-heading [data-remove-meal] {{ background: white; color: var(--blue); border: 1px solid var(--border); }}
-.budget-meal-heading [data-remove-meal]:hover {{ background: var(--surface); border-color: var(--blue); }}
+.budget-slot-button {{ justify-self: start; font-size: 13px; padding: 4px 8px; }}
+.budget-commitment-heading, .budget-slot-heading {{ display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }}
+.budget-slot-heading button, .budget-commitment-heading .budget-add-slot {{ margin-left: auto; }}
+.budget-slot-heading [data-remove-slot] {{ background: white; color: var(--blue); border: 1px solid var(--border); }}
+.budget-slot-heading [data-remove-slot]:hover {{ background: var(--surface); border-color: var(--blue); }}
 .budget-commitment-heading .budget-add-slot {{ display: inline-grid; place-items: center;
     width: 30px; height: 30px; padding: 0; border: 1px solid var(--border); border-radius: 6px;
     background: white; color: var(--blue); font-size: 20px; line-height: 1; }}
 .budget-commitment-heading .budget-add-slot:hover {{ background: var(--surface); border-color: var(--blue); }}
-[data-meal-slots]:empty {{ display: none; }}
+[data-slot-group]:empty {{ display: none; }}
 .budget-days li {{ padding-bottom: 12px; border-bottom: 1px solid var(--border); }}
 .budget-available {{ display: grid; gap: 2px; text-align: right; color: #176649; }}
 .budget-available span {{ font-size: 13px; }}
@@ -2115,9 +2126,9 @@ small, label {{ display: block; color: var(--muted); font-size: 13px; }}
 .budget-overbooked {{ color: #a12b39; }}
 [data-budget-color="0"] {{ --segment: #7772a9; }}
 [data-budget-color="1"] {{ --segment: #2054b4; }}
-[data-budget-color="2"] {{ --segment: #ad671d; }}
-[data-budget-color="3"] {{ --segment: #447c91; }}
-[data-budget-color="4"] {{ --segment: #ad567a; }}
+[data-budget-color="2"] {{ --segment: #eb762d; }}
+[data-budget-color="3"] {{ --segment: #a6c65b; }}
+[data-budget-color="4"] {{ --segment: #24abe3; }}
 [data-budget-color="5"] {{ --segment: #27816b; }}
 [data-budget-color="6"] {{ --segment: #a12b39; }}
 .budget-totals {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }}
@@ -2701,44 +2712,55 @@ const budgetTemplatePairs = budgetTemplates.map(template =>
     Array.from(template.querySelectorAll(".budget-clock-range"), range => Array.from(range.querySelectorAll("input")))
 );
 const budgetTemplatesKey = "schedule.timeBudget.routineTemplates";
-const budgetMealTemplatesKey = "schedule.timeBudget.mealSlots";
-const budgetMealSlotTemplate = timeBudget.querySelector("#budget-meal-slot-template");
-let budgetMealSlotId = 0;
+const slotGroups = [0, 2];
+const slotName = group => group === 0 ? "meal" : "entertainment";
+const slotTemplatesKey = group => "schedule.timeBudget." + slotName(group) + "Slots";
+const slotDayKey = (group, day) => slotName(group) + "-slots-" + day;
+const primaryStart = (row, group) => row.querySelector(`[data-commitment-timeline="${group}"] [data-commitment-start]`);
+const budgetSlotTemplate = timeBudget.querySelector("#budget-extra-slot-template");
+let budgetSlotId = 0;
 
-function mealSlotPairs(container) {
-    return Array.from(container.querySelectorAll(".budget-meal-slot"), slot => Array.from(slot.querySelectorAll("input")));
+function slotPairs(container, group) {
+    return Array.from(container.querySelectorAll(`[data-slot-group="${group}"] .budget-extra-slot`), slot => Array.from(slot.querySelectorAll("input")));
 }
 
-function addBudgetMealSlot(container, values) {
-    const slot = budgetMealSlotTemplate.content.firstElementChild.cloneNode(true);
-    const key = "meal-slot-" + ++budgetMealSlotId;
+function addBudgetSlot(container, group, values) {
+    const slot = budgetSlotTemplate.content.firstElementChild.cloneNode(true);
+    const key = "extra-slot-" + ++budgetSlotId;
     for (const element of slot.querySelectorAll("[id], [for]")) {
         for (const attribute of ["id", "for"]) {
             const value = element.getAttribute(attribute);
-            if (value) element.setAttribute(attribute, value.replace("meal-slot-placeholder", key));
+            if (value) element.setAttribute(attribute, value.replace("extra-slot-placeholder", key));
         }
     }
     const pair = Array.from(slot.querySelectorAll("input"));
     pair.forEach((field, index) => { field.value = values[index]; });
-    container.querySelector("[data-meal-slots]").append(slot);
+    slot.dataset.budgetColor = group + 2;
+    if (group === 2) {
+        slot.querySelector("strong").textContent = "Additional entertainment";
+        for (const input of slot.querySelectorAll("input")) {
+            input.setAttribute("aria-label", input.getAttribute("aria-label").replace("Additional meals or commute", "Additional entertainment"));
+        }
+    }
+    container.querySelector(`[data-slot-group="${group}"]`).append(slot);
     return pair;
 }
 
-function restoreBudgetMealSlots(container, values) {
+function restoreBudgetSlots(container, group, values) {
     if (!Array.isArray(values)) return;
     for (const pair of values) {
         if (Array.isArray(pair) && pair.length === 2 && pair.every(value =>
-            typeof value === "number" && value >= 0 && value <= 24)) addBudgetMealSlot(container, pair);
+            typeof value === "number" && value >= 0 && value <= 24)) addBudgetSlot(container, group, pair);
     }
 }
 
-function syncBudgetMealSlots(container, defaults) {
-    const pairs = mealSlotPairs(container);
-    for (const pair of pairs.slice(defaults.length)) pair[0].closest(".budget-meal-slot").remove();
+function syncBudgetSlots(container, group, defaults) {
+    const pairs = slotPairs(container, group);
+    for (const pair of pairs.slice(defaults.length)) pair[0].closest(".budget-extra-slot").remove();
     for (const [index, defaultsPair] of defaults.entries()) {
         const values = defaultsPair.map(field => field.value);
         if (pairs[index]) [pairs[index][0].value, pairs[index][1].value] = values;
-        else addBudgetMealSlot(container, values);
+        else addBudgetSlot(container, group, values);
     }
 }
 
@@ -2769,9 +2791,11 @@ function clockHours(value) {
 try {
     const saved = JSON.parse(localStorage.getItem(budgetStorageKey)) || {};
     const templates = JSON.parse(localStorage.getItem(budgetTemplatesKey));
-    const templateMeals = JSON.parse(localStorage.getItem(budgetMealTemplatesKey));
-    budgetTemplates.forEach((template, i) => restoreBudgetMealSlots(template, templateMeals?.[i]));
-    budgetProfiles.forEach((profile, i) => restoreBudgetMealSlots(profile.closest("li"), saved["meal-slots-" + i]));
+    for (const group of slotGroups) {
+        const defaults = JSON.parse(localStorage.getItem(slotTemplatesKey(group)));
+        budgetTemplates.forEach((template, i) => restoreBudgetSlots(template, group, defaults?.[i]));
+        budgetProfiles.forEach((profile, i) => restoreBudgetSlots(profile.closest("li"), group, saved[slotDayKey(group, i)]));
+    }
     const legacySleep = JSON.parse(localStorage.getItem("schedule.timeBudget.defaultSleep"));
     const legacyWork = JSON.parse(localStorage.getItem("schedule.timeBudget.workDefaults"));
     for (const [profile, pairs] of budgetTemplatePairs.entries()) {
@@ -2895,13 +2919,13 @@ function storedWeekAvailable(saved, useGlobalTemplates) {
             }
         }
         const keys = [String(day), "sleep-" + day, ...budgetCommitmentStarts.map((_, i) => "extra-" + day + "-" + i)];
-        let customMeals = false;
+        const customGroups = new Set();
         for (const [index, key] of keys.entries()) {
             if (index === 0 && saved["budget-default-" + day] === true) continue;
             const values = [saved["budget-start-" + key], saved["budget-end-" + key]];
             if (values.every(value => typeof value === "string" && value !== "" && Number(value) >= 0 && Number(value) <= 24)) {
                 pairs[index] = values;
-                if (index === 2) customMeals = true;
+                if (index >= 2) customGroups.add(index - 2);
             } else {
                 const legacyKey = index === 0 ? "budget-work-" + day : index >= 2 ? "budget-" + key : "";
                 const legacy = saved[legacyKey];
@@ -2911,15 +2935,17 @@ function storedWeekAvailable(saved, useGlobalTemplates) {
                 const start = index === 0 ? Math.min(9, 24 - duration) : budgetCommitmentStarts[index - 2];
                 pairs[index] = duration === 24 ? [0, 24]
                     : [start, index === 0 ? start + duration : (start + duration) % 24];
-                if (index === 2) customMeals = true;
+                if (index >= 2) customGroups.add(index - 2);
             }
         }
-        const mealValues = customMeals ? saved["meal-slots-" + day]
-            : mealSlotPairs(budgetTemplates[profile] || budgetTemplates[0]).map(fields => fields.map(field => Number(field.value)));
-        if (Array.isArray(mealValues)) {
-            pairs.push(...mealValues.filter(pair => Array.isArray(pair) && pair.length === 2 && pair.every(
-                value => typeof value === "number" && value >= 0 && value <= 24
-            )));
+        for (const group of slotGroups) {
+            const slots = customGroups.has(group) ? saved[slotDayKey(group, day)]
+                : slotPairs(budgetTemplates[profile] || budgetTemplates[0], group).map(fields => fields.map(field => Number(field.value)));
+            if (Array.isArray(slots)) {
+                pairs.push(...slots.filter(pair => Array.isArray(pair) && pair.length === 2 && pair.every(
+                    value => typeof value === "number" && value >= 0 && value <= 24
+                )));
+            }
         }
         const slices = budgetTimeline(pairs.map(pair => pair.map(value => ({value}))));
         minutes += slices.reduce((total, slice) =>
@@ -2970,23 +2996,24 @@ function drawBudgetPairs(pairs, container, format) {
 function drawBudgetBreakdown(row, pairs, format) {
     const breakdown = row.querySelector(".budget-breakdown");
     const names = Array.from(timeBudget.querySelectorAll(".budget-legend li"), item => item.textContent);
-    const mealExtras = mealSlotPairs(row);
-    for (const [start, end] of mealExtras) {
-        start.closest(".budget-meal-slot").querySelector("[data-meal-duration]").textContent =
+    const extras = slotGroups.flatMap(group => slotPairs(row, group));
+    const colors = [0, 1, 2, 3, 4, ...extras.map(([start]) => Number(start.closest(".budget-extra-slot").dataset.budgetColor))];
+    for (const [start, end] of extras) {
+        start.closest(".budget-extra-slot").querySelector("[data-slot-duration]").textContent =
             format(drawBudgetInterval(start, end));
     }
-    const slices = budgetTimeline([pairs[1], pairs[0], ...pairs.slice(2), ...mealExtras]);
+    const slices = budgetTimeline([pairs[1], pairs[0], ...pairs.slice(2), ...extras]);
     let available = 0;
     let overlap = 0;
     breakdown.replaceChildren(...slices.map(({start, end, active}) => {
         const minutes = Math.round((end - start) * 60);
         if (active.length === 0) available += minutes;
         if (active.length > 1) overlap += minutes;
-        const color = active.length > 1 ? 6 : (active[0] >= 5 ? 2 : active[0] ?? 5);
+        const color = active.length > 1 ? 6 : (colors[active[0]] ?? 5);
         const segment = document.createElement("span");
         segment.dataset.budgetColor = color;
         segment.style.width = (end - start) / 24 * 100 + "%";
-        const label = active.length > 1 ? active.map(i => names[i >= 5 ? 2 : i]).join(" + ") : names[color];
+        const label = active.length > 1 ? active.map(i => names[colors[i]]).join(" + ") : names[color];
         segment.dataset.time = budgetClock(start) + "–" + budgetClock(end) + " · " + format(minutes);
         segment.dataset.label = label;
         return segment;
@@ -3048,8 +3075,9 @@ function updateTimeBudget() {
         }
         const row = profile.closest("li");
         drawBudgetPairs(pairs, row, format);
-        if (!pairs[2][0].hasAttribute("data-custom")) {
-            syncBudgetMealSlots(row, mealSlotPairs(budgetTemplates[Number(budgetProfileValue(profile))]));
+        for (const group of slotGroups) {
+            if (pairs[group + 2][0].hasAttribute("data-custom")) continue;
+            syncBudgetSlots(row, group, slotPairs(budgetTemplates[Number(budgetProfileValue(profile))], group));
         }
         const available = drawBudgetBreakdown(row, pairs, format);
         row.querySelector("[data-available]").textContent = format(available);
@@ -3077,8 +3105,8 @@ timeBudget.addEventListener("input", event => {
     if (sleepPair) sleepPair[0].dataset.custom = "";
     if (field.matches("[data-commitment-start], [data-commitment-end]")) {
         const row = field.closest(".budget-days > li");
-        const primary = field.closest(".budget-meal-slot")
-            ? row?.querySelector('[data-commitment-timeline="0"] [data-commitment-start]')
+        const primary = field.closest(".budget-extra-slot")
+            ? row && primaryStart(row, field.closest("[data-slot-group]").dataset.slotGroup)
             : field.parentElement.querySelector("[data-commitment-start]");
         if (primary) primary.dataset.custom = "";
     }
@@ -3095,17 +3123,28 @@ timeBudget.addEventListener("input", event => {
     updateTimeBudget();
 });
 timeBudget.addEventListener("click", event => {
-    const mealButton = event.target.closest("[data-add-meal], [data-remove-meal]");
-    if (mealButton) {
-        const container = mealButton.closest("[data-budget-template], .budget-days > li");
-        const primary = container.querySelector('[data-commitment-timeline="0"] [data-commitment-start]');
+    const dayButton = event.target.closest(".budget-day-nav button");
+    if (dayButton) {
+        const row = document.getElementById(dayButton.getAttribute("aria-controls"));
+        timeBudget.querySelector(".budget-day-nav [aria-current]")?.removeAttribute("aria-current");
+        dayButton.setAttribute("aria-current", "location");
+        row.focus({preventScroll: true});
+        row.scrollIntoView({block: "start"});
+        return;
+    }
+    const slotButton = event.target.closest("[data-add-slot], [data-remove-slot]");
+    if (slotButton) {
+        const container = slotButton.closest("[data-budget-template], .budget-days > li");
+        const group = Number(slotButton.closest("[data-slot-group]")?.dataset.slotGroup
+            ?? slotButton.closest("[data-commitment-timeline]").dataset.commitmentTimeline);
+        const primary = primaryStart(container, group);
         primary.dataset.custom = "";
-        const slot = mealButton.closest(".budget-meal-slot");
+        const slot = slotButton.closest(".budget-extra-slot");
         if (slot) {
             slot.remove();
-            container.querySelector("[data-add-meal]").focus();
+            primary.closest("[data-commitment-timeline]").querySelector("[data-add-slot]").focus();
         } else {
-            addBudgetMealSlot(container, [12, 12])[0].focus();
+            addBudgetSlot(container, group, group === 2 ? [21, 21] : [12, 12])[0].focus();
         }
         updateTimeBudget();
         primary.dispatchEvent(new Event("change", {bubbles: true}));
@@ -3127,9 +3166,11 @@ timeBudget.addEventListener("change", event => {
             localStorage.setItem(budgetTemplatesKey, JSON.stringify(
                 budgetTemplatePairs.map(pairs => pairs.map(fields => fields.map(field => Number(field.value))))
             ));
-            localStorage.setItem(budgetMealTemplatesKey, JSON.stringify(budgetTemplates.map(template =>
-                mealSlotPairs(template).map(pair => pair.map(field => Number(field.value)))
-            )));
+            for (const group of slotGroups) {
+                localStorage.setItem(slotTemplatesKey(group), JSON.stringify(budgetTemplates.map(template =>
+                    slotPairs(template, group).map(pair => pair.map(field => Number(field.value)))
+                )));
+            }
             return;
         }
         if (budgetFields.some(field => !field.validity.valid)) return;
@@ -3138,11 +3179,11 @@ timeBudget.addEventListener("change", event => {
             ...budgetProfiles.map(group => [group.id, budgetProfileValue(group)]),
             ...budgetDefaultChoices.map(field => [field.id, field.checked]),
             ...budgetProfiles.flatMap((profile, index) =>
-                dailyBudgetCommitments[index][0][0].hasAttribute("data-custom")
-                    ? [["meal-slots-" + index, mealSlotPairs(profile.closest("li")).map(
+                slotGroups.flatMap(group => dailyBudgetCommitments[index][group][0].hasAttribute("data-custom")
+                    ? [[slotDayKey(group, index), slotPairs(profile.closest("li"), group).map(
                         pair => pair.map(field => Number(field.value))
                     )]]
-                    : []
+                    : [])
             ),
             ...budgetSleepPairs.filter(([start]) => start.hasAttribute("data-custom")).flat()
                 .map(field => [field.id, field.value]),
